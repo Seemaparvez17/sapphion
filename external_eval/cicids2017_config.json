@@ -1,33 +1,66 @@
 {
-  "config_version": "0.1-draft",
-  "status": "DRAFT - not calibrated; dataset not yet obtained",
+  "config_version": "1.0",
+  "status": "calibrated on Monday only - FROZEN; commit before running test",
   "soc_copilot_commit": "see git tag v3-frozen",
   "dataset": {
-    "name": "CIC-IDS2017",
-    "version": "original MachineLearningCSV (ISCX, uncorrected)",
-    "source_url": "UNKNOWN - user-provided 'archive 2.zip' (likely a Kaggle mirror); confirm URL",
+    "name": "CIC-IDS2017 (improved; Engelen, Rimmer, Joosen / Liu et al., KU Leuven DistriNet, CNS2022 release)",
+    "version": "CICIDS2017_improved.zip, server Last-Modified 2023-04-27",
+    "source_url": "https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/CICIDS2017_improved.zip",
+    "downloaded": "2026-12-03",
     "files_sha256": {
-      "archive 2.zip": "51c868a526d3ad493ca0cdd6630d9cb608b6818c19a5bb883c017bf3ad48b666",
-      "Friday-WorkingHours-Afternoon-DDos.pcap_ISCX.csv": "6ff1580f5f81c0ae28a26f7631721018577f5f7c5e0feac28b795fcfe7b411ee",
-      "Friday-WorkingHours-Afternoon-PortScan.pcap_ISCX.csv": "ca1824c51bfbb7b3c72290a11be04366ba8815878c6a1cc5c44cb1cee269e99b",
-      "Friday-WorkingHours-Morning.pcap_ISCX.csv": "53a41c24d570ea83b7ac55b2e94df94e7a8216aeb80a2af0246b6bc8bb543000",
-      "Monday-WorkingHours.pcap_ISCX.csv": "852c4beb34eda186f32561fa79df7a0747e92e1a6535b01270820dd9ffe17f34",
-      "Thursday-WorkingHours-Afternoon-Infilteration.pcap_ISCX.csv": "6bcda3857c2504676034e3ea57762d38393cc734cb377a726bd5cb153961b1b5",
-      "Thursday-WorkingHours-Morning-WebAttacks.pcap_ISCX.csv": "d67066211fb1689c78406f1506f4c44704ecb92088353d5c96d96d6474eb819d",
-      "Tuesday-WorkingHours.pcap_ISCX.csv": "52b8692ae8c7d2ed04671fe2b98335693c0a92c7ab157d8c8b534d6523080851",
-      "Wednesday-workingHours.pcap_ISCX.csv": "893c27dc968bf7a8adef1689f90be55ca4a4dc3088fb63d6ff247ac56856df2a"
-    },
-    "note": "No Source IP, Destination IP or Timestamp columns: per-host baselines, peer comparison and time trends are not possible with these files."
+      "CICIDS2017_improved.zip": "97fdb91d339e2d8cf5627f981b831e5e7e400b981c58181c451a38fd03c48883",
+      "friday.csv": "ebd499e6f23bd59f9cb81bec28178491b02b925fa5640a24215c9437d79482d0",
+      "monday.csv": "51fe5dc962626efb4ae70dce0303072fb780da0932822b651202ee9c2fbc1aff",
+      "thursday.csv": "78a4d11eaf473d099e30e71ddb01e0f38218e844c0a9cdd36602145d674af482",
+      "tuesday.csv": "e2a0a5b631dfc6b455cc9f9a88b944110637d70a7f74171473925f76f38b6b0c",
+      "wednesday.csv": "bf46c5f3c792e8817381f724511229569606918eaf07ac986d7a2592b6341bc2"
+    }
   },
-  "feature_mapping": null,
   "calibration": {
-    "day": "Monday",
-    "thresholds": null
+    "day": "monday",
+    "monday_windows": 1392,
+    "monday_source_hosts": 90,
+    "monday_malicious_windows": 0,
+    "p99.5_failed_per_window": 76,
+    "p99.5_fwd_mb_per_window": 1.844,
+    "scale_failed": 0.131579,
+    "scale_mb": 271.155409,
+    "frozen_engine_thresholds": {
+      "escalate_risk": 25,
+      "high_risk": 50,
+      "auto_action_confidence": 0.65,
+      "watchdog_failed": 10,
+      "watchdog_mb": 500
+    }
   },
   "test_days": [
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday"
-  ]
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday"
+  ],
+  "soc_copilot_engine": {
+    "git_tag": "v3-frozen",
+    "git_commit": "cb81cfa5c2c00cce168ea796e3d8b88ab7d1f87d",
+    "engine_py_sha256": "15e40837a8e1ce300254b9cedecc1aed754d818c1a75c267f6118f27f84b999f"
+  },
+  "adapter_rules": {
+    "window_seconds": 300,
+    "calibration_percentile": 99.5,
+    "feature_mapping": {
+      "user": "Src IP (each source host is an entity with its own behavioral baseline)",
+      "device": "Src IP (constant per entity, so the new-device signal never fires - no device data in this dataset)",
+      "ip": "most frequent Dst IP in the window (new /16 network for this host / for the whole org)",
+      "hour": "hour of the window start (dataset Timestamp)",
+      "country": "constant 'US' (no geography in this dataset; new-country and risky-geography signals cannot fire)",
+      "failed": "count of flows with zero backward packets (no reply), multiplied by calibrated scale_failed, rounded",
+      "mb_out": "sum of 'Total Length of Fwd Packet' / 1e6, multiplied by calibrated scale_mb",
+      "process": "'svc:<most frequent Dst Port>' (rare-process-chain = this host using a protocol/port pair it never used)",
+      "parent": "protocol name (tcp/udp/icmp)",
+      "priv_change": "0 (not observable)",
+      "note": "'' (prompt injection not tested here)",
+      "source": "splunk (flow logs via Splunk)",
+      "truth": "malicious if any flow in the window has Label != BENIGN and Attempted Category == -1; 'Attempted' flows count as benign (authors' recommendation)"
+    }
+  }
 }
