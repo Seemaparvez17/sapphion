@@ -53,7 +53,7 @@ async function load(){ S=await (await fetch('/api/state')).json(); render(); }
 async function post(u,b){ const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}); if(r.ok){S=await r.json(); render();} else alert((await r.json()).error); }
 function render(){
   const m=S.metrics;
-  const tiles=[['Alerts handled',m.total],['Auto-closed',m.auto_closed],['Sent to analysts',m.to_analysts],['Open for analysts',m.open],
+  const tiles=[['Alerts handled',m.total],['Auto-closed',m.auto_closed],['Recorded (not sent)',m.recorded],['Sent to analysts',m.to_analysts],['Open for analysts',m.open],
     ['Actions agents did alone',m.agent_actions],['Awaiting analyst approval',m.pending_approvals],['Agents disagree',m.disputes],['Refused at execution boundary',m.refused],['Agent Guard events',m.guard_events],['Analyst overrides',m.overrides],
     ['Agent–analyst agreement',m.agreement==null?'–':m.agreement+'%'],['Analyst time saved',m.minutes_saved+' min'],['Threats caught / missed*',m.threats_caught+' / '+m.threats_missed]];
   document.getElementById('tiles').innerHTML=tiles.map(([k,v])=>`<div class="tile"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('');

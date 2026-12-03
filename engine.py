@@ -15,11 +15,13 @@ AI agents and hired analysts work as one SOC team.
 
 Standard library only. Data is synthetic and stored in soc.db next to this file.
 """
-import base64, hashlib, hmac, json, math, os, random, re, sqlite3, statistics, time, unicodedata
+import base64, collections, hashlib, hmac, json, math, os, random, re, sqlite3, statistics, time, unicodedata
 from pathlib import Path
 
 DB = Path(__file__).with_name("soc.db")
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
+V4 = {"A": False, "B": False, "C": False}  # v4 switches; all off = exact v3 behavior (see external_eval/V4_DESIGN.md)
+ROLE_MIN_PEERS, VOLUME_X, RECORD_WINDOW_S, RECORD_REPEATS = 3, 4, 3600, 2
 USERS = {  # user: (home country, usual login hour, usual MB sent per session)
     "alice": ("US", 9, 40), "bob": ("US", 10, 60), "chen": ("US", 14, 25),
     "dana": ("US", 8, 80), "eve": ("US", 11, 30), "farid": ("US", 22, 50),
@@ -81,6 +83,8 @@ def init(reset=False):
     CREATE TABLE IF NOT EXISTS analysts(name TEXT PRIMARY KEY, role TEXT, skills TEXT, rate INT, hired INT, cases INT DEFAULT 0);
     CREATE TABLE IF NOT EXISTS weights(feature TEXT PRIMARY KEY, w REAL);
     CREATE TABLE IF NOT EXISTS log(ts REAL, who TEXT, what TEXT);
+    CREATE TABLE IF NOT EXISTS org_chain(parent TEXT, exe TEXT, user TEXT, PRIMARY KEY(parent, exe, user));
+    CREATE TABLE IF NOT EXISTS org_net(net TEXT, user TEXT, PRIMARY KEY(net, user));
     """)
     if not c.execute("SELECT 1 FROM weights").fetchone():
         c.executemany("INSERT INTO weights VALUES(?,?)", START_WEIGHTS.items())
@@ -165,6 +169,9 @@ def _ingest(c, e, ts, source=None):
     cur = c.execute("INSERT INTO events(ts,source,raw,user,hour,country,device,ip,failed,mb_out,process,parent,priv_change,note,truth) "
                     "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (ts, source, json.dumps(raw), n["user"], n["hour"], n["country"], n["device"], n["ip"],
                     n["failed"], n["mb_out"], n["process"], n["parent"], n["priv_change"], n["note"], e["truth"]))
+    if V4["B"]:  # persistent org memory: everything ever seen, not just the last 600 events
+        c.execute("INSERT OR IGNORE INTO org_chain VALUES(?,?,?)", (n["parent"] or "", _exe(n["process"]), n["user"]))
+        c.execute("INSERT OR IGNORE INTO org_net VALUES(?,?)", (_net(n["ip"]), n["user"]))
     return cur.lastrowid
 
 def _baseline(c):
@@ -316,12 +323,24 @@ def peer_agent(c, ev):
     org = [dict(r) for r in c.execute("SELECT user, parent, process, ip, mb_out FROM events WHERE id<? ORDER BY id DESC LIMIT 600", (ev["id"],))]
     proc = _exe(ev["process"]); findings = []
     if proc and proc != "(sign-in)":
-        others = {o["user"] for o in org if (o["parent"] or "") == (ev["parent"] or "") and _exe(o["process"]) == proc} - {ev["user"]}
+        if V4["B"]: others = {r[0] for r in c.execute("SELECT user FROM org_chain WHERE parent=? AND exe=? AND user<>?", (ev["parent"] or "", proc, ev["user"]))}
+        else: others = {o["user"] for o in org if (o["parent"] or "") == (ev["parent"] or "") and _exe(o["process"]) == proc} - {ev["user"]}
         if not others: findings.append(f"no one else in the org ran {ev['parent'] or '?'} -> {proc}")
-    if not ({o["user"] for o in org if _net(o["ip"]) == _net(ev["ip"])} - {ev["user"]}) and _net(ev["ip"]) not in {_net(_home_ip(u)) for u in USERS}:
+    if V4["B"]: net_users = {r[0] for r in c.execute("SELECT user FROM org_net WHERE net=? AND user<>?", (_net(ev["ip"]), ev["user"]))}
+    else: net_users = {o["user"] for o in org if _net(o["ip"]) == _net(ev["ip"])} - {ev["user"]}
+    if not net_users and _net(ev["ip"]) not in {_net(_home_ip(u)) for u in USERS}:
         findings.append(f"network {_net(ev['ip'])}.x.x is new to the whole org")
-    peers = [o["mb_out"] for o in org if o["mb_out"] > 0]
-    if peers and ev["mb_out"] > 4 * statistics.median(peers): findings.append(f"sent {ev['mb_out']:.0f} MB, over 4x the org median")
+    if V4["A"]:  # compare only with hosts that have the same role (main process/service)
+        chains = {}
+        for o in org: chains.setdefault(o["user"], collections.Counter())[((o["parent"] or ""), _exe(o["process"]))] += 1
+        role = chains[ev["user"]].most_common(1)[0][0] if ev["user"] in chains else None
+        same = {u for u, cnt in chains.items() if u != ev["user"] and cnt.most_common(1)[0][0] == role} if role else set()
+        vols = [o["mb_out"] for o in org if o["user"] in same and o["mb_out"] > 0]
+        if len(same) >= ROLE_MIN_PEERS and vols and ev["mb_out"] > VOLUME_X * statistics.median(vols):
+            findings.append(f"sent {ev['mb_out']:.0f} MB, over {VOLUME_X}x the median of {len(same)} hosts with the same role ({role[0]} -> {role[1]})")
+    else:
+        peers = [o["mb_out"] for o in org if o["mb_out"] > 0]
+        if peers and ev["mb_out"] > 4 * statistics.median(peers): findings.append(f"sent {ev['mb_out']:.0f} MB, over 4x the org median")
     strong = any(f.startswith("no one else") or f.startswith("sent") for f in findings)
     return {"verdict": "malicious" if strong or len(findings) >= 2 else "benign", "findings": findings}
 
@@ -392,18 +411,35 @@ def run_team(c, eid):
         mitre = mitre or "INJ Prompt injection in log data"
     conf = _confidence(risk, votes, flagged)
     if flagged: route = "analyst review required: untrusted input"       # layer 3: flagged text can never be auto-closed
+    elif V4["C"]: route = _route_v4(c, ev, risk, wd, peer, votes)
     elif len(set(votes)) > 1: route = "analyst review required: agents disagree"
     elif risk >= 50: route = "analyst review required: high risk"
     elif risk >= 25: route = "analyst review required: medium risk"
     else: route = "auto-closed"
-    analyst = _assign(c, mitre) if route != "auto-closed" else None
+    analyst = _assign(c, mitre) if escalated(route) else None
     cid = c.execute("INSERT INTO cases(event_id,risk,confidence,factors,explanation,mitre,peer,watchdog,inj,evidence,route,analyst) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                     (eid, risk, conf, json.dumps(contrib), text, mitre, json.dumps(peer), json.dumps(wd), json.dumps(inj),
                      json.dumps(_evidence(ev, hist, contrib, wd, peer, inj, conf)), route, analyst)).lastrowid
     for layer, d in inj: _guard(c, "input", "prompt injection" if layer.startswith("L1") else "suspicious field content", "(input)", f"event {eid}: {d}", "quarantined; analyst review", cid)
-    if route != "auto-closed": responder_agent(c, cid, mitre, conf, flagged)
+    if escalated(route): responder_agent(c, cid, mitre, conf, flagged)
     actuator(c)
     return cid
+
+def escalated(route): return route.startswith("analyst")   # "recorded" and "auto-closed" are not sent to analysts
+
+def _route_v4(c, ev, risk, wd, peer, votes):
+    """V4-C risk-weighted disagreement (see external_eval/V4_DESIGN.md)."""
+    if votes.count("malicious") >= 2: return "analyst review required: agents agree"
+    if risk >= 50: return "analyst review required: high risk"
+    if wd["verdict"] == "malicious": return "analyst review required: signature match"
+    if risk >= 25: return "analyst review required: medium risk"
+    if peer["verdict"] == "malicious":
+        if len(peer["findings"]) >= 2: return "analyst review required (investigate): strong peer finding"
+        prior = c.execute("SELECT COUNT(*) FROM cases JOIN events ON events.id=cases.event_id WHERE events.user=? AND cases.route LIKE 'recorded%' "
+                          "AND events.ts >= ? AND events.ts < ?", (ev["user"], ev["ts"] - RECORD_WINDOW_S, ev["ts"])).fetchone()[0]
+        if prior >= RECORD_REPEATS: return "analyst review required (investigate): repeated weak findings"
+        return "recorded: weak isolated finding"
+    return "auto-closed"
 
 def responder_agent(c, cid, mitre, conf, flagged):
     for a in PLAYBOOK.get((mitre or "").split(" ")[0], ["add_watchlist"]):
@@ -476,11 +512,11 @@ def state():
         for k in ("factors", "peer", "watchdog", "evidence", "inj"): x[k] = json.loads(x[k] or ("[]" if k == "inj" else "{}"))
         x["actions"] = acts.get(x["id"], [])
     allc = [dict(r) for r in c.execute("SELECT cases.route, cases.decision, cases.override, cases.risk, events.truth, events.source FROM cases JOIN events ON events.id=cases.event_id")]
-    auto = [x for x in allc if x["route"] == "auto-closed"]; rev = [x for x in allc if x["route"] != "auto-closed"]
+    auto = [x for x in allc if not escalated(x["route"])]; rev = [x for x in allc if escalated(x["route"])]
     decided = [x for x in rev if x["decision"]]
     act_rows = [dict(r) for r in c.execute("SELECT status FROM actions")]
     guard_rows = [dict(r) for r in c.execute("SELECT * FROM guard ORDER BY id DESC LIMIT 60")]
-    metrics = dict(total=len(allc), auto_closed=len(auto), to_analysts=len(rev), open=len([x for x in rev if not x["decision"]]),
+    metrics = dict(total=len(allc), auto_closed=len([x for x in allc if x["route"] == "auto-closed"]), recorded=len([x for x in allc if x["route"].startswith("recorded")]), to_analysts=len(rev), open=len([x for x in rev if not x["decision"]]),
                    disputes=len([x for x in allc if x["route"].endswith("agents disagree")]), overrides=len([x for x in decided if x["override"]]),
                    agreement=round(100 * len([x for x in decided if not x["override"]]) / len(decided)) if decided else None,
                    minutes_saved=len(auto) * 6, agent_actions=len([a for a in act_rows if a["status"] == "done by agent"]),

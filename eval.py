@@ -26,7 +26,7 @@ for r in range(RUNS):
     for x in rows(c, "SELECT cases.*, events.truth FROM cases JOIN events ON events.id=cases.event_id"):
         mal = x["truth"] == "malicious"; tv = x["risk"] >= 50
         wv = json.loads(x["watchdog"])["verdict"] == "malicious"; pv = json.loads(x["peer"])["verdict"] == "malicious"
-        add(S, mal, x["route"] != "auto-closed"); add(TRI, mal, tv); add(WD, mal, wv); add(PEER, mal, pv)
+        add(S, mal, engine.escalated(x["route"])); add(TRI, mal, tv); add(WD, mal, wv); add(PEER, mal, pv)
         if tv != mal: tri_err += 1; caught += (wv == mal or pv == mal)
     c.close()
 out += ["## 1. False positives / false negatives (known attack styles)", *HDR, line("Whole system (sent for analyst review)", S),
@@ -111,7 +111,7 @@ def unseen(gen, seed0):
         for _ in range(30):
             e = gen(random.choice(list(engine.USERS))); k = e.pop("kind")
             cid = engine.run_team(c, engine._ingest(c, e, time.time()))
-            esc = c.execute("SELECT route FROM cases WHERE id=?", (cid,)).fetchone()["route"] != "auto-closed"
+            esc = engine.escalated(c.execute("SELECT route FROM cases WHERE id=?", (cid,)).fetchone()["route"])
             by.setdefault(k, [0, 0]); by[k][0] += 1; by[k][1] += esc
         c.commit(); c.close()
     return by
