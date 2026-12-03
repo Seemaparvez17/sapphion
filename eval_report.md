@@ -1,5 +1,5 @@
 # SOC Copilot Team - validation report (v3)
-Generated 2026-12-03 12:01 · 10 runs x 200 events · synthetic data only
+10 runs x 200 events · synthetic data only
 
 ## 1. False positives / false negatives (known attack styles)
 | Decision maker | Recall | False-negative rate | False-positive rate | Precision |

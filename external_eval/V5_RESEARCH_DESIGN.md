@@ -1,4 +1,4 @@
-# SOC Copilot v5 - research design (written 2026-12-03, before any v5 code)
+# SOC Copilot v5 - research design (written before any v5 code)
 
 ## Where we are
 | Version | Contribution | Status |

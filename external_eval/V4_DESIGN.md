@@ -1,4 +1,4 @@
-# SOC Copilot v4 - design, fixed before the first development run (2026-12-03)
+# SOC Copilot v4 - design, fixed before the first development run
 
 Status of datasets: CIC-IDS2017 (improved) = DEVELOPMENT for v4 (it was used to diagnose v3's failures).
 No external validation of v4 exists yet. Any CIC-based v4 number is a development result and must be labeled so.

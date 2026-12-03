@@ -20,14 +20,14 @@ A security operations team where **AI agents and hired human analysts work as on
 
 Impact dashboard: alerts auto-closed, analyst minutes saved, agent-human agreement, disputes caught by the watchdog.
 
-## v3 (2026-12-03)
+## v3
 - **Execution-boundary authorization**: agents hold signed tokens; only the executor can sign an action; the actuator (the code that would touch the firewall/IdP/EDR) re-verifies signature + policy at execution time. Rows written straight into the database, forged tokens and rows tampered after signing are refused. Agents can use read-only DB connections (`engine.db(readonly=True)`). Limitation: in the prototype the signing key is in the same process; in production the executor is a separate service.
 - **Behavioral detection + multi-agent verification**: triage adds new device + new network, auth bursts, data-transfer trends, built-in Windows tools (LOLBins), rare parent->child process chains, and a bonus when several weak signals line up. A new **peer agent** compares each event with the whole organization. Any disagreement among triage / peer / watchdog means "Analyst review required".
 - **Prompt-injection defense in depth**: L1 normalized keywords; L2 field-shape checks (a user-agent or tag field should not contain sentences; a log message should not address a reader); L3 consequence limit - flagged events are never auto-closed and the responder may not act alone on them.
 - **Analyst feedback / Analyst override**: an analyst verdict that contradicts the agents is marked as an override and retrains triage more strongly.
 - `holdout2.py`: a second hold-out set written before v3 was tested. Never tune against it.
 
-## Interface (2026-12-03)
+## Interface
 Multi-view SOC workspace, still `python3 app.py` with no build step (plain JavaScript modules, standard-library Python):
 Command Center · Alert Center · Agent Workspace · Threat Explorer · Investigations · Research Analytics.
 - `api.py`: read-only API (`/api/overview`, `/api/cases`, `/api/cases/{id}`, `/api/agents`, `/api/hosts`, `/api/hosts/{id}`, `/api/research`, `/api/research/{run}`, `/api/reports/{name}`).

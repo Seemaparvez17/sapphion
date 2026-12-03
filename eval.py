@@ -11,7 +11,7 @@ import engine, holdout2
 RUNS = int(sys.argv[1]) if len(sys.argv) > 1 else 10
 EVENTS = int(sys.argv[2]) if len(sys.argv) > 2 else 200
 engine.DB = Path(tempfile.mkdtemp()) / "eval.db"
-out = ["# SOC Copilot Team - validation report (v3)", f"Generated {time.strftime('%Y-%m-%d %H:%M')} · {RUNS} runs x {EVENTS} events · synthetic data only", ""]
+out = ["# SOC Copilot Team - validation report (v3)", f"{RUNS} runs x {EVENTS} events · synthetic data only", ""]
 def rows(c, q, a=()): return [dict(r) for r in c.execute(q, a)]
 def pct(a, b): return f"{100*a/b:.1f}%" if b else "n/a"
 def cm(): return dict(tp=0, fp=0, tn=0, fn=0)
