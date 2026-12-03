@@ -37,17 +37,24 @@ Command Center · Alert Center · Agent Workspace · Threat Explorer · Investig
 - `python3 tests/verify_interface.py` (with the app running): 26 acceptance checks.
 
 ## Run
+Needs only Python 3.10+ (no installs, no internet, no build step).
 ```
-cd ~/Downloads/startup/soc-copilot
-python3 app.py          # open http://127.0.0.1:8765
-python3 app.py --reset  # fresh synthetic data
+git clone https://github.com/Seemaparvez17/sapphion.git
+cd sapphion
+python3 app.py          # then open http://127.0.0.1:8765
+python3 app.py --reset  # start over with fresh synthetic data
 ```
-Standard library only (Python 3.10+). Runs only on this computer; all data is synthetic (`soc.db`).
+It runs only on your own computer. Live mode uses synthetic data; research mode shows read-only results from the public CIC-IDS2017 dataset.
+The first start builds the research snapshots from committed files (a few seconds).
 
-## Try it
-1. Click **Ingest 20 new events**. Low-risk events auto-close; risky or disputed ones go to the **Analyst queue**.
-2. Queue says "Unassigned"? Open **Team** and **Hire** an analyst; open cases get assigned by skill.
-3. Mark cases **Real threat** / **False alarm** and watch **What the agents learned** change.
+## Testing guide (about 10 minutes)
+1. **Command Center** (Live demo): click **▶ Stream live events** and watch alerts arrive. Click any number or pipeline stage to open those cases.
+2. **Investigations**: open a case. Can you tell why it was sent to an analyst and what each agent found? Mark it **Real threat** or **False alarm**.
+3. **Agent Workspace**: hire an analyst; run the **red-team test** from the Command Center and see what the agents refused.
+4. **Threat Explorer**: click a host, then a node in its relationship graph.
+5. Switch **Data source** to *CIC-IDS2017 · frozen v3 evaluation* and look at **Research Analytics**.
+
+**Feedback:** open an issue (Issues → New issue → *Tester feedback*). Most useful: what confused you, what you expected a click to do, anything that looked wrong, and what you'd want from a tool like this.
 
 ## Status
 Prototype for learning and research - not hosted, no customers, no revenue (F-1: check with ISSS before any pilot or sales).
