@@ -1,4 +1,6 @@
-# SOC Copilot Team (prototype)
+# SAPPHION (prototype)
+
+*Formerly "SOC Copilot Team". Research records in `external_eval/` keep the old name because they are frozen artifacts.*
 
 A security operations team where **AI agents and hired human analysts work as one team**.
 

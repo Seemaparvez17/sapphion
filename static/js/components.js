@@ -12,9 +12,11 @@ export function link(page, params, text, id = null, cls = '') { return `<a class
 export function hostLink(h) { return link('explorer', { host: h }, esc(h)); }
 export function caseLink(id, text) { return link('case', {}, text ?? '#' + esc(id), id); }
 
-export function tile(label, value, page, params, note = '') {
-  const inner = `<b>${esc(value)}</b><span>${esc(label)}</span>${note ? `<span class="small muted">${esc(note)}</span>` : ''}`;
-  return page ? `<a class="tile" href="${href(page, params)}">${inner}<span class="go">Open cases →</span></a>` : `<div class="tile">${inner}</div>`;
+export function tile(label, value, page, params, note = '', tone = '') {
+  const n = Number(String(value).replace(/,/g, ''));
+  const inner = `<b ${Number.isFinite(n) ? `data-count="${n}"` : ''}>${esc(value)}</b><span>${esc(label)}</span>${note ? `<span class="small muted">${esc(note)}</span>` : ''}`;
+  const cls = `tile ${tone ? 't-' + tone : ''}`;
+  return page ? `<a class="${cls}" href="${href(page, params)}">${inner}<span class="go">Open cases →</span></a>` : `<div class="${cls}">${inner}</div>`;
 }
 export function verdict(name, mal) { return `<span class="v ${mal ? 'mal' : 'ben'}" title="${esc(name)}: ${mal ? 'malicious' : 'benign'}"><i></i>${esc(name)}</span>`; }
 export function agentsMini(c) { return `<span class="agents-mini">${verdict('T', c.tri)}${verdict('W', c.wd)}${verdict('P', c.peer)}</span>`; }
@@ -82,4 +84,14 @@ export function markdown(md) {
     i++;
   }
   return `<div class="md">${out.join('')}</div>`;
+}
+
+// Animated count-up for tiles (respects reduced motion).
+export function countUp(root) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  root.querySelectorAll('[data-count]').forEach(el => {
+    const end = +el.dataset.count; if (!end) return; const t0 = performance.now(), dur = 700;
+    const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(end * e).toLocaleString(); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
 }

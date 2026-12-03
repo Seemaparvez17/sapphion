@@ -1,4 +1,4 @@
-"""SOC Copilot Team - local web server (standard library only).
+"""SAPPHION (formerly SOC Copilot Team) - local web server (standard library only).
 
     python3 app.py            # then open http://127.0.0.1:8765
     python3 app.py --reset    # start over with fresh synthetic data
@@ -62,5 +62,5 @@ if __name__ == "__main__":
     if not all(s["path"].exists() for s in api.SOURCES.values() if s["kind"] == "research"):
         print("Building research snapshots from committed evaluation files...")
         subprocess.run([sys.executable, str(Path(__file__).with_name("research_data") / "build_snapshots.py")], check=False)
-    print(f"SOC Copilot Team running at http://127.0.0.1:{PORT}  (Ctrl+C to stop)")
+    print(f"SAPPHION running at http://127.0.0.1:{PORT}  (Ctrl+C to stop)")
     ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

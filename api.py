@@ -1,4 +1,4 @@
-"""SOC Copilot - read-only API layer.
+"""SAPPHION - read-only API layer.
 
 Exposes data; makes no security decisions. Does NOT import engine.py (agent/decision logic).
 Every request names its data source explicitly (?source=...), validated against an allowlist:
@@ -162,10 +162,10 @@ def overview(source):
     base = _base(source); scope = " WHERE day != 'monday'" if s["kind"] == "research" else ""
     agg = dict(c.execute(f"""SELECT COUNT(*) total, SUM(escalated) escalated, SUM(route='auto-closed') auto_closed, SUM(route LIKE 'recorded%') recorded,
         SUM(route LIKE '%agents disagree') disagree, SUM(outcome='tp') tp, SUM(outcome='fp') fp, SUM(outcome='tn') tn, SUM(outcome='fn') fn,
-        SUM(escalated=1 AND decision IS NULL) open_cases, SUM(override=1) overrides, COUNT(DISTINCT host) hosts FROM ({base}){scope}""").fetchone())
+        SUM(escalated=1 AND decision IS NULL) open_cases, SUM(decision IS NOT NULL) decided, SUM(tri) tri_flags, SUM(wd) wd_flags, SUM(peer) peer_flags, SUM(override=1) overrides, COUNT(DISTINCT host) hosts FROM ({base}){scope}""").fetchone())
     agg = {k: (v or 0) for k, v in agg.items()}
     out["totals"] = agg; out["scope"] = "Tuesday-Friday (test days)" if scope else "all live cases"
-    bucket = "day" if s["kind"] == "research" else "strftime('%Y-%m-%d %H:00', ts, 'unixepoch', 'localtime')"
+    bucket = "day" if s["kind"] == "research" else "strftime('%Y-%m-%d %H:%M', ts, 'unixepoch', 'localtime')"
     out["trend"] = [dict(r) for r in c.execute(f"SELECT {bucket} AS bucket, COUNT(*) total, SUM(escalated) escalated, SUM(truth='malicious') malicious, MIN(ts) t "
                                                f"FROM ({base}) GROUP BY bucket ORDER BY t")]
     out["top_hosts"] = [dict(r) for r in c.execute(f"SELECT host, SUM(escalated) escalated, SUM(truth='malicious') malicious, COUNT(*) total FROM ({base}){scope} "

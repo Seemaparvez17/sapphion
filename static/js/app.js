@@ -1,7 +1,7 @@
 // App shell: sidebar state, data-source switcher + persistent indicator, research warning banner, page dispatch.
 import { get } from './api.js';
 import { current, go, href } from './router.js';
-import { esc, errorBox } from './components.js';
+import { esc, errorBox, countUp } from './components.js';
 import * as overview from './pages/overview.js';
 import * as alerts from './pages/alerts.js';
 import * as agents from './pages/agents.js';
@@ -35,7 +35,9 @@ export async function render() {
   if (!meta) { view.innerHTML = errorBox(new Error(`Unknown data source "${src}".`)); return; }
   document.getElementById('source-select').value = src;
   const badge = document.getElementById('source-badge');
-  badge.className = 'source-badge ' + meta.kind; badge.textContent = meta.kind === 'live' ? 'LIVE · synthetic demo' : 'RESEARCH · read-only';
+  badge.className = 'source-badge ' + meta.kind;
+  badge.innerHTML = meta.kind === 'live' ? '<span class="dot-live"></span>LIVE · synthetic demo' : '<span class="dot-research"></span>RESEARCH · read-only';
+  live.watch(src === 'live');
   const banner = document.getElementById('banner'); const run = ctx.runs[src];
   banner.hidden = meta.kind === 'live';
   if (run) banner.innerHTML = `<b>${esc((run.kind || 'Research data').replace(/^./, c => c.toUpperCase()))}.</b> ${esc(run.warning || '')} <span class="muted small">Evidence: ${esc(run.evidence_level || '')}.</span>`;
@@ -52,7 +54,38 @@ export async function render() {
     if (seq !== renderSeq) return;               // a newer navigation won
     view.innerHTML = typeof html === 'string' ? html : '';
     if (mod.mount) mod.mount(view, route, meta, ctx);
+    countUp(view);
   } catch (e) { if (seq === renderSeq) view.innerHTML = errorBox(e); }
+}
+
+// Live pulse: poll the live overview; announce new escalations; keep an "updated Xs ago" clock.
+export const live = {
+  on: false, base: null, lastSeen: null, updated: 0, timer: null, clock: null,
+  watch(on) {
+    if (on === this.on) return; this.on = on;
+    clearInterval(this.timer); clearInterval(this.clock);
+    document.getElementById('newthreats').classList.remove('on'); document.getElementById('updated').textContent = '';
+    if (!on) return;
+    this.poll(); this.timer = setInterval(() => this.poll(), 5000);
+    this.clock = setInterval(() => { document.getElementById('updated').textContent = this.updated ? `⟳ updated ${Math.round((Date.now() - this.updated) / 1000)}s ago` : ''; }, 1000);
+  },
+  async poll() {
+    try {
+      const d = await get('/api/overview', { source: 'live' }); const esc_ = d.totals.escalated; this.updated = Date.now();
+      if (this.base == null) this.base = esc_;
+      if (this.lastSeen != null && esc_ > this.lastSeen) {
+        const n = esc_ - this.lastSeen; toast(`▲ ${n} new alert${n > 1 ? 's' : ''} sent to analysts · <a href="#/investigations?source=live">open queue</a>`);
+        if (current().page === 'overview' && !document.activeElement?.closest('form')) render();
+      }
+      this.lastSeen = esc_;
+      const nt = document.getElementById('newthreats'); const since = esc_ - this.base;
+      nt.textContent = since > 0 ? `▲ ${since} new since you opened` : ''; nt.classList.toggle('on', since > 0);
+    } catch { /* server restarting; try again next tick */ }
+  },
+};
+function toast(html) {
+  const t = document.getElementById('toast'); t.innerHTML = html; t.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 4500);
 }
 
 boot().catch(e => { document.getElementById('view').innerHTML = errorBox(e); });
