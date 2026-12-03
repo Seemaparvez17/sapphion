@@ -1,0 +1,172 @@
+{
+ "monday": {
+  "windows": 1392,
+  "fp": 421,
+  "escalated": 421,
+  "disagree": 364,
+  "triage_tn": 1343,
+  "watchdog_tn": 1375,
+  "peer_fp": 358,
+  "tn": 971,
+  "peer_tn": 1034,
+  "triage_fp": 49,
+  "watchdog_fp": 17,
+  "agent_actions": 44,
+  "per_attack": {}
+ },
+ "tuesday": {
+  "windows": 1514,
+  "fp": 345,
+  "escalated": 372,
+  "disagree": 322,
+  "triage_tn": 1468,
+  "watchdog_tn": 1481,
+  "peer_tn": 1188,
+  "tn": 1140,
+  "triage_fp": 17,
+  "peer_fp": 297,
+  "tp": 27,
+  "triage_fn": 26,
+  "watchdog_fn": 29,
+  "peer_tp": 26,
+  "watchdog_fp": 4,
+  "triage_tp": 3,
+  "peer_fn": 3,
+  "fn": 2,
+  "agent_actions": 90,
+  "per_attack": {
+   "FTP-Patator": [
+    14,
+    14
+   ],
+   "SSH-Patator": [
+    15,
+    13
+   ]
+  }
+ },
+ "wednesday": {
+  "windows": 1473,
+  "tn": 1054,
+  "escalated": 417,
+  "disagree": 358,
+  "triage_tn": 1427,
+  "watchdog_tn": 1437,
+  "peer_tn": 1095,
+  "fp": 396,
+  "peer_fp": 355,
+  "triage_fp": 23,
+  "tp": 21,
+  "triage_tp": 12,
+  "watchdog_tp": 15,
+  "peer_tp": 21,
+  "fn": 2,
+  "triage_fn": 11,
+  "watchdog_fn": 8,
+  "peer_fn": 2,
+  "watchdog_fp": 13,
+  "agent_actions": 141,
+  "per_attack": {
+   "DoS Slowloris": [
+    6,
+    5
+   ],
+   "DoS Slowhttptest": [
+    5,
+    4
+   ],
+   "DoS Hulk": [
+    5,
+    5
+   ],
+   "DoS GoldenEye": [
+    2,
+    2
+   ],
+   "Heartbleed": [
+    5,
+    5
+   ]
+  }
+ },
+ "thursday": {
+  "windows": 1400,
+  "tn": 988,
+  "escalated": 405,
+  "disagree": 368,
+  "triage_tn": 1346,
+  "watchdog_tn": 1363,
+  "peer_tn": 1021,
+  "fp": 379,
+  "peer_fp": 346,
+  "fn": 7,
+  "triage_fn": 27,
+  "watchdog_fn": 22,
+  "peer_fn": 14,
+  "triage_fp": 21,
+  "tp": 26,
+  "peer_tp": 19,
+  "watchdog_fp": 4,
+  "triage_tp": 6,
+  "watchdog_tp": 11,
+  "agent_actions": 175,
+  "per_attack": {
+   "Web Attack - Brute Force": [
+    9,
+    8
+   ],
+   "Web Attack - XSS": [
+    4,
+    0
+   ],
+   "Web Attack - SQL Injection": [
+    2,
+    0
+   ],
+   "Infiltration - Portscan": [
+    11,
+    11
+   ],
+   "Infiltration": [
+    7,
+    7
+   ]
+  }
+ },
+ "friday": {
+  "windows": 1399,
+  "fp": 368,
+  "escalated": 399,
+  "disagree": 340,
+  "triage_fp": 17,
+  "watchdog_tn": 1331,
+  "peer_fp": 317,
+  "triage_tn": 1318,
+  "tn": 967,
+  "peer_tn": 1018,
+  "tp": 31,
+  "triage_fn": 59,
+  "watchdog_fn": 62,
+  "peer_tp": 24,
+  "fn": 33,
+  "peer_fn": 40,
+  "triage_tp": 5,
+  "watchdog_tp": 2,
+  "watchdog_fp": 4,
+  "agent_actions": 227,
+  "per_attack": {
+   "Botnet": [
+    48,
+    26
+   ],
+   "Portscan": [
+    11,
+    1
+   ],
+   "DDoS": [
+    5,
+    4
+   ]
+  }
+ }
+}
