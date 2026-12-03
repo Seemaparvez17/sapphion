@@ -25,6 +25,15 @@ Impact dashboard: alerts auto-closed, analyst minutes saved, agent-human agreeme
 - **Analyst feedback / Analyst override**: an analyst verdict that contradicts the agents is marked as an override and retrains triage more strongly.
 - `holdout2.py`: a second hold-out set written before v3 was tested. Never tune against it.
 
+## Interface (2026-12-03)
+Multi-view SOC workspace, still `python3 app.py` with no build step (plain JavaScript modules, standard-library Python):
+Command Center · Alert Center · Agent Workspace · Threat Explorer · Investigations · Research Analytics.
+- `api.py`: read-only API (`/api/overview`, `/api/cases`, `/api/cases/{id}`, `/api/agents`, `/api/hosts`, `/api/hosts/{id}`, `/api/research`, `/api/research/{run}`, `/api/reports/{name}`).
+  Every request names its source: `live`, `cic-v3` (frozen evaluation) or `cic-v4-dev` (development metrics only). It never imports the engine.
+- `research_data/build_snapshots.py`: builds read-only snapshot databases from committed evaluation files (never re-runs the engine; aborts if counts differ).
+- Analyst feedback, overrides and response approvals work only in live mode; the server refuses them for research sources.
+- `python3 tests/verify_interface.py` (with the app running): 26 acceptance checks.
+
 ## Run
 ```
 cd ~/Downloads/startup/soc-copilot

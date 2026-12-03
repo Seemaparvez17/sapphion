@@ -1,0 +1,33 @@
+:root {
+  --surface: #ffffff; --surface-2: #f6f7f9; --surface-3: #eceff3; --border: #e1e4e8;
+  --text: #191919; --text-2: #666666; --grid: #e6e6e6;
+  --series-1: #257de0; --series-2: #f47230;
+  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+  --live: #0a7d1c; --research: #9a5b00; --research-bg: #fff4dc; --live-bg: #e7f6ea;
+  --accent: #257de0; --radius: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #191919; --surface-2: #202124; --surface-3: #2a2b2f; --border: #34363b;
+    --text: #efefef; --text-2: #9c9c9c; --grid: #333333;
+    --series-1: #338ced; --series-2: #e76624;
+    --live: #5fd16f; --research: #f2b34c; --research-bg: #3a2f12; --live-bg: #16301b; --accent: #338ced;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--surface-2); color: var(--text); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; }
+a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+button, select, input, textarea { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; }
+button { cursor: pointer; } button:hover:not(:disabled) { border-color: var(--accent); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+h1, h2, h3 { margin: 0 0 10px; line-height: 1.25; } h1 { font-size: 20px; } h2 { font-size: 16px; } h3 { font-size: 14px; }
+.muted { color: var(--text-2); } .small { font-size: 12px; } .num { font-variant-numeric: tabular-nums; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 12px; color: var(--text-2); font-weight: 600; }
+td.r, th.r { text-align: right; }
+tr.click { cursor: pointer; } tr.click:hover td { background: var(--surface-3); }
+pre { white-space: pre-wrap; word-break: break-word; background: var(--surface-2); padding: 10px; border-radius: 6px; font-size: 12px; max-height: 420px; overflow: auto; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

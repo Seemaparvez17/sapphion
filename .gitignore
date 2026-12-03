@@ -2,3 +2,5 @@ soc.db
 __pycache__/
 bak_v*/
 datasets/
+research_data/*.sqlite
+bak_ui/
