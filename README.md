@@ -56,9 +56,6 @@ The first start builds the research snapshots from committed files (a few second
 
 **Feedback:** open an issue (Issues → New issue → *Tester feedback*). Most useful: what confused you, what you expected a click to do, anything that looked wrong, and what you'd want from a tool like this.
 
-## Status
-Prototype for learning and research - not hosted, no customers, no revenue (F-1: check with ISSS before any pilot or sales).
-
 ## Next ideas
 - Swap synthetic events for a public dataset (e.g. Splunk BOTS, CIC-IDS) - research use only
 - LLM explainer (Claude) for richer write-ups, with the watchdog still independent
