@@ -59,7 +59,7 @@ The first start builds the research snapshots from committed files (a few second
 ## Next ideas
 - Swap synthetic events for a public dataset (e.g. Splunk BOTS, CIC-IDS) - research use only
 - LLM explainer (Claude) for richer write-ups, with the watchdog still independent
-- Real analyst marketplace: profiles, ratings, pay per case
+- Real analyst marketplace: profiles and ratings
 
 ## Validation
 `python3 eval.py` runs the test suite on a throwaway database and writes `eval_report.md`:
