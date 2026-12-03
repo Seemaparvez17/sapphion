@@ -1,0 +1,9 @@
+{
+  "config_version": "0.1-draft",
+  "status": "DRAFT - not calibrated; dataset not yet obtained",
+  "soc_copilot_commit": "see git tag v3-frozen",
+  "dataset": {"name": "CIC-IDS2017", "version": null, "source_url": null, "files_sha256": {}},
+  "feature_mapping": null,
+  "calibration": {"day": "Monday", "thresholds": null},
+  "test_days": ["Tuesday", "Wednesday", "Thursday", "Friday"]
+}

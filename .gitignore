@@ -1,0 +1,4 @@
+soc.db
+__pycache__/
+bak_v*/
+datasets/
